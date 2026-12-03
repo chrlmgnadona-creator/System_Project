@@ -2,6 +2,7 @@ package hello1;
 
 import java.util.Arrays;
 import java.util.Scanner;
+import javaapplication4.Hello1.TaskQueue.TaskNode;
 
 public class Hello1 {
 
@@ -215,100 +216,94 @@ public class Hello1 {
     }
 
     public static void main(String[] args) {
-        Scanner scanner = new Scanner(System.in);
-        TaskQueue taskQueue = new TaskQueue();
-        TextSearchEngine searchEngine = new TextSearchEngine();
-
-        taskQueue.addTask("Backup database", 2);
-        taskQueue.addTask("Fix server outage", 1);
-        taskQueue.addTask("Update README", 3);
-        searchEngine.setText("banana");
-
-        boolean running = true;
-
-        while (running) {
-            System.out.println("\n==========================================");
-            System.out.println("   TASK, SORTING & TEXT SEARCH SYSTEM");
-            System.out.println("==========================================");
-            System.out.println("1. Add Task to Priority Queue");
-            System.out.println("2. View & Dispatch Highest-Priority Task");
-            System.out.println("3. Sort Numbers (Heap Sort)");
-            System.out.println("4. Set Text & View Suffix Array");
-            System.out.println("5. Search Text Using Suffix Array");
-            System.out.println("0. Exit System");
-            System.out.print("Choose an option: ");
-
-            String choice = scanner.nextLine().trim();
-
-            switch (choice) {
-                case "1":
-                    System.out.print("Enter task title: ");
-                    String title = scanner.nextLine().trim();
-                    System.out.print("Enter priority (lower number = higher priority, e.g. 1): ");
-                    int priority = readInt(scanner);
-                    if (title.isEmpty()) {
-                        System.out.println("Task title cannot be empty.");
-                    } else {
-                        taskQueue.addTask(title, priority);
-                        System.out.println("Task added!");
-                    }
-                    break;
-
-                case "2":
-                    System.out.println("\n--- Pending Tasks ---");
-                    taskQueue.displayTasks();
-                    if (!taskQueue.isEmpty()) {
-                        System.out.print("Dispatch top task now? (y/n): ");
-                        String ans = scanner.nextLine().trim().toLowerCase();
-                        if (ans.equals("y") || ans.equals("yes")) {
-                            TaskNode done = taskQueue.dispatchNextTask();
-                            System.out.println("Dispatched: [" + done.title + "] (Priority " + done.priority + ")");
+        try (Scanner scanner = new Scanner(System.in)) {
+            TaskQueue taskQueue = new TaskQueue();
+            var searchEngine = new TextSearchEngine();
+            
+            
+            boolean running = true;
+            
+            while (running) {
+                System.out.println("\n==========================================");
+                System.out.println("   TASK, SORTING & TEXT SEARCH SYSTEM");
+                System.out.println("==========================================");
+                System.out.println("1. Add Task to Priority Queue");
+                System.out.println("2. View & Dispatch Highest-Priority Task");
+                System.out.println("3. Sort Numbers (Heap Sort)");
+                System.out.println("4. Set Text & View Suffix Array");
+                System.out.println("5. Search Text Using Suffix Array");
+                System.out.println("0. Exit System");
+                System.out.print("Choose an option: ");
+                
+                String choice = scanner.nextLine().trim();
+                
+                switch (choice) {
+                    case "1" -> {
+                        System.out.print("Enter task title: ");
+                        String title = scanner.nextLine().trim();
+                        System.out.print("Enter priority (lower number = higher priority, e.g. 1): ");
+                        int priority = readInt(scanner);
+                        if (title.isEmpty()) {
+                            System.out.println("Task title cannot be empty.");
+                        } else {
+                            taskQueue.addTask(title, priority);
+                            System.out.println("Task added!");
                         }
                     }
-                    break;
-
-                case "3":
-                    System.out.print("How many numbers do you want to sort? ");
-                    int count = readInt(scanner);
-                    if (count <= 0) {
-                        System.out.println("Please enter a positive count.");
-                        break;
+                        
+                    case "2" -> {
+                        System.out.println("\n--- Pending Tasks ---");
+                        taskQueue.displayTasks();
+                        if (!taskQueue.isEmpty()) {
+                            System.out.print("Dispatch top task now? (y/n): ");
+                            String ans = scanner.nextLine().trim().toLowerCase();
+                            if (ans.equals("y") || ans.equals("yes")) {
+                                TaskNode done = taskQueue.dispatchNextTask();
+                                System.out.println("Dispatched: [" + done.title + "] (Priority " + done.priority + ")");
+                            }
+                        }
                     }
-                    int[] numbers = new int[count];
-                    for (int i = 0; i < count; i++) {
-                        System.out.print("Enter number #" + (i + 1) + ": ");
-                        numbers[i] = readInt(scanner);
+                        
+                    case "3" -> {
+                        System.out.print("How many numbers do you want to sort? ");
+                        int count = readInt(scanner);
+                        if (count <= 0) {
+                            System.out.println("Please enter a positive count.");
+                            break;
+                        }
+                        int[] numbers = new int[count];
+                        for (int i = 0; i < count; i++) {
+                            System.out.print("Enter number #" + (i + 1) + ": ");
+                            numbers[i] = readInt(scanner);
+                        }
+                        System.out.println("Before Heap Sort: " + Arrays.toString(numbers));
+                        NumberSorter.heapSort(numbers);
+                        System.out.println("After Heap Sort:  " + Arrays.toString(numbers));
                     }
-                    System.out.println("Before Heap Sort: " + Arrays.toString(numbers));
-                    NumberSorter.heapSort(numbers);
-                    System.out.println("After Heap Sort:  " + Arrays.toString(numbers));
-                    break;
-
-                case "4":
-                    System.out.print("Enter text to index: ");
-                    String inputText = scanner.nextLine();
-                    searchEngine.setText(inputText);
-                    System.out.println("Text indexed: \"" + inputText + "\"");
-                    searchEngine.printSortedSuffixes();
-                    break;
-
-                case "5":
-                    System.out.print("Enter substring/pattern to search: ");
-                    String pattern = scanner.nextLine();
-                    searchEngine.searchPattern(pattern);
-                    break;
-
-                case "0":
-                    running = false;
-                    System.out.println("Exiting system. Goodbye!");
-                    break;
-
-                default:
-                    System.out.println("Invalid choice. Please pick a valid menu option.");
+                        
+                    case "4" -> {
+                        System.out.print("Enter text to index: ");
+                        String inputText = scanner.nextLine();
+                        searchEngine.setText(inputText);
+                        System.out.println("Text indexed: \"" + inputText + "\"");
+                        searchEngine.printSortedSuffixes();
+                    }
+                        
+                    case "5" -> {
+                        System.out.print("Enter substring/pattern to search: ");
+                        String pattern = scanner.nextLine();
+                        searchEngine.searchPattern(pattern);
+                    }
+                        
+                    case "0" -> {
+                        running = false;
+                        System.out.println("Exiting system. Goodbye!");
+                    }
+                        
+                    default -> System.out.println("Invalid choice. Please pick a valid menu option.");
+                }
             }
         }
-
-        scanner.close();
     }
 
     private static int readInt(Scanner scanner) {
