@@ -1,12 +1,14 @@
 package hello1;
 
+import hello1.Hello1.TaskQueue.TaskNode;
 import java.util.Arrays;
 import java.util.Scanner;
-import javaapplication4.Hello1.TaskQueue.TaskNode;
 
 public class Hello1 {
 
     static class TaskQueue {
+
+        static final int MAX_CAPACITY = 10;
 
         static class TaskNode {
             String title;
@@ -21,14 +23,29 @@ public class Hello1 {
         }
 
         private TaskNode head = null;
+        private int size = 0;
 
-        public void addTask(String title, int priority) {
+        public boolean isFull() {
+            return size >= MAX_CAPACITY;
+        }
+
+        public boolean isEmpty() {
+            return head == null || size == 0;
+        }
+
+        public boolean addTask(String title, int priority) {
+            if (isFull()) {
+                System.out.println("  [OVERFLOW] Task queue is full (Max capacity: " + MAX_CAPACITY + "). Cannot add task.");
+                return false;
+            }
+
             TaskNode newNode = new TaskNode(title, priority);
+            size++;
 
             if (head == null || priority < head.priority) {
                 newNode.next = head;
                 head = newNode;
-                return;
+                return true;
             }
 
             TaskNode current = head;
@@ -38,20 +55,31 @@ public class Hello1 {
 
             newNode.next = current.next;
             current.next = newNode;
+            return true;
+        }
+
+        public TaskNode peekTopTask() {
+            if (isEmpty()) {
+                System.out.println("  [UNDERFLOW] Task queue is empty. No top task to view.");
+                return null;
+            }
+            return head;
         }
 
         public TaskNode dispatchNextTask() {
             if (isEmpty()) {
+                System.out.println("  [UNDERFLOW] Task queue is empty. Cannot delete/dispatch task.");
                 return null;
             }
             TaskNode top = head;
             head = head.next;
+            size--;
             return top;
         }
 
         public void displayTasks() {
             if (isEmpty()) {
-                System.out.println("  [No pending tasks in queue]");
+                System.out.println("  [UNDERFLOW / No pending tasks in queue]");
                 return;
             }
             TaskNode current = head;
@@ -62,49 +90,81 @@ public class Hello1 {
                 pos++;
             }
         }
-
-        public boolean isEmpty() {
-            return head == null;
-        }
     }
 
     static class NumberSorter {
 
+        static class SortMetrics {
+            int comparisons = 0;
+            int swapsOrShifts = 0;
+            int passCount = 0;
+        }
+
         public static void heapSort(int[] arr) {
+            heapSortWithDetails(arr, false);
+        }
+
+        public static void heapSortWithDetails(int[] arr, boolean showDetails) {
             int n = arr.length;
+            SortMetrics metrics = new SortMetrics();
 
             for (int i = n / 2 - 1; i >= 0; i--) {
-                heapify(arr, n, i);
+                heapify(arr, n, i, metrics, false, 0);
+            }
+
+            if (showDetails) {
+                metrics.passCount++;
+                System.out.println("  Initial Max-Heap Built (Pass " + metrics.passCount + "): " + Arrays.toString(arr));
             }
 
             for (int end = n - 1; end > 0; end--) {
-                swap(arr, 0, end);
-                heapify(arr, end, 0);
+                swap(arr, 0, end, metrics);
+                heapify(arr, end, 0, metrics, showDetails, metrics.passCount + 1);
+                if (showDetails) {
+                    metrics.passCount++;
+                    System.out.println("  After Pass " + metrics.passCount + " (sorted tail from index " + end + "): " + Arrays.toString(arr));
+                }
+            }
+
+            if (showDetails) {
+                System.out.println("  Total Passes Displayed: " + metrics.passCount);
+                System.out.println("  Total Comparisons:      " + metrics.comparisons);
+                System.out.println("  Total Swaps/Shifts:     " + metrics.swapsOrShifts);
             }
         }
 
-        private static void heapify(int[] arr, int heapSize, int root) {
+        private static void heapify(int[] arr, int heapSize, int root, SortMetrics metrics, boolean showDetails, int currentPass) {
             int largest = root;
             int left = 2 * root + 1;
             int right = 2 * root + 2;
 
-            if (left < heapSize && arr[left] > arr[largest]) {
-                largest = left;
+            if (left < heapSize) {
+                metrics.comparisons++;
+                if (arr[left] > arr[largest]) {
+                    largest = left;
+                }
             }
-            if (right < heapSize && arr[right] > arr[largest]) {
-                largest = right;
+            if (right < heapSize) {
+                metrics.comparisons++;
+                if (arr[right] > arr[largest]) {
+                    largest = right;
+                }
             }
 
             if (largest != root) {
-                swap(arr, root, largest);
-                heapify(arr, heapSize, largest);
+                swap(arr, root, largest, metrics);
+                if (showDetails) {
+                    System.out.println("    [Pass " + currentPass + " heapify swap] -> " + Arrays.toString(arr));
+                }
+                heapify(arr, heapSize, largest, metrics, showDetails, currentPass);
             }
         }
 
-        private static void swap(int[] arr, int i, int j) {
+        private static void swap(int[] arr, int i, int j, SortMetrics metrics) {
             int temp = arr[i];
             arr[i] = arr[j];
             arr[j] = temp;
+            metrics.swapsOrShifts++;
         }
     }
 
@@ -218,9 +278,8 @@ public class Hello1 {
     public static void main(String[] args) {
         try (Scanner scanner = new Scanner(System.in)) {
             TaskQueue taskQueue = new TaskQueue();
-            var searchEngine = new TextSearchEngine();
-            
-            
+            TextSearchEngine searchEngine = new TextSearchEngine();
+          
             boolean running = true;
             
             while (running) {
@@ -232,6 +291,7 @@ public class Hello1 {
                 System.out.println("3. Sort Numbers (Heap Sort)");
                 System.out.println("4. Set Text & View Suffix Array");
                 System.out.println("5. Search Text Using Suffix Array");
+                System.out.println("6. View Top Task Only (Peek)");
                 System.out.println("0. Exit System");
                 System.out.print("Choose an option: ");
                 
@@ -246,8 +306,9 @@ public class Hello1 {
                         if (title.isEmpty()) {
                             System.out.println("Task title cannot be empty.");
                         } else {
-                            taskQueue.addTask(title, priority);
-                            System.out.println("Task added!");
+                            if (taskQueue.addTask(title, priority)) {
+                                System.out.println("Task added!");
+                            }
                         }
                     }
                         
@@ -259,7 +320,9 @@ public class Hello1 {
                             String ans = scanner.nextLine().trim().toLowerCase();
                             if (ans.equals("y") || ans.equals("yes")) {
                                 TaskNode done = taskQueue.dispatchNextTask();
-                                System.out.println("Dispatched: [" + done.title + "] (Priority " + done.priority + ")");
+                                if (done != null) {
+                                    System.out.println("Dispatched: [" + done.title + "] (Priority " + done.priority + ")");
+                                }
                             }
                         }
                     }
@@ -277,7 +340,7 @@ public class Hello1 {
                             numbers[i] = readInt(scanner);
                         }
                         System.out.println("Before Heap Sort: " + Arrays.toString(numbers));
-                        NumberSorter.heapSort(numbers);
+                        NumberSorter.heapSortWithDetails(numbers, true);
                         System.out.println("After Heap Sort:  " + Arrays.toString(numbers));
                     }
                         
@@ -293,6 +356,13 @@ public class Hello1 {
                         System.out.print("Enter substring/pattern to search: ");
                         String pattern = scanner.nextLine();
                         searchEngine.searchPattern(pattern);
+                    }
+                        
+                    case "6" -> {
+                        TaskNode topTask = taskQueue.peekTopTask();
+                        if (topTask != null) {
+                            System.out.println("Top Task: [" + topTask.title + "] (Priority " + topTask.priority + ")");
+                        }
                     }
                         
                     case "0" -> {
